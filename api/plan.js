@@ -6,15 +6,20 @@ module.exports = async (req, res) => {
   try {
     let text;
     if (process.env.GEMINI_API_KEY) {
-      const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-      });
-      const j = await r.json();
-      if (!r.ok) throw new Error((j.error && j.error.message) || "Gemini API error");
-      text = j.candidates[0].content.parts.map((p) => p.text || "").join("");
+      const models = [process.env.GEMINI_MODEL, "gemini-3.8-flash", "gemini-3.5-flash", "gemini-2.5-flash"].filter(Boolean);
+      let lastErr = "Gemini API error";
+      for (const model of models) {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+        });
+        const j = await r.json();
+        const t = r.ok ? ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map((p) => p.text || "").join("") : "";
+        if (t) { text = t; break; }
+        lastErr = model + ": " + ((j.error && j.error.message) || "empty response (" + r.status + ")");
+      }
+      if (!text) throw new Error(lastErr);
     } else if (process.env.ANTHROPIC_API_KEY) {
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
