@@ -102,8 +102,8 @@ function render(p){
    sec("Sustainable swaps",p.swaps,i=>item("",(i.from?i.from+" → ":"")+(i.to||""),i.impact))].forEach(x=>x&&o.append(x));
   $("#fu").hidden=false;o.scrollIntoView({behavior:"smooth"});
 }
-function fallback(){
-  const f=FB[band];render({risk:B[band][0],summary:"AI is unavailable right now, so here are general tips for this AQI level.",routine:f.map((t,i)=>({when:i?"Home":"Outside",tip:t})),indoor:[],swaps:[]});
+function fallback(m){
+  const f=FB[band];render({risk:B[band][0],summary:"AI is unavailable ("+(m||"unknown error")+"), so here are general tips for this AQI level.",routine:f.map((t,i)=>({when:i?"Home":"Outside",tip:t})),indoor:[],swaps:[]});
 }
 async function go(){
   const btn=$("#go");btn.disabled=true;btn.textContent="Building your plan…";
@@ -117,7 +117,7 @@ Give 5 routine items, 4 indoor items, 4 swaps.`;
   try{
     const r=await llm(prompt);
     plan=parse(r);render(plan);
-  }catch(e){fallback()}
+  }catch(e){fallback(e&&e.message)}
   btn.disabled=false;btn.textContent="Get my air plan";
 }
 async function ask(){
